@@ -2,6 +2,7 @@
 // トレーラー上のスイッチ(の周り)をタップすると、そのスイッチのグループの操作盤が出る(game.js → SWITCH_UI.open)。
 // 操作中は、トレーラー上の同じスイッチも押した絵になり、ランプも連動する(main.jsのdrawSwitchesがfm.pressInfo()・ロック状態を見て描く)。
 (function () {
+  var TC = window.TC || function (c) { return c; };   // 色違い(js/trailer_color.js)
   var fm = window.FLOOR_MECH;
   var statusEl = document.getElementById('floorStatus');
   var lastMsg = null, lastMsgTimer = null;
@@ -100,15 +101,15 @@
   function slideIconSrc() {   // 緑の網の床・側面の枠・先端の赤い帯
     return drawnIcon(56, 22, function (g, w, h) {
       var x = 1.5, y = 5, len = w - 3, th = 13, mesh = 4;
-      g.fillStyle = '#9fe9dc'; g.fillRect(x, y, len, mesh);
-      g.strokeStyle = 'rgba(20,90,80,0.75)'; g.lineWidth = 1;
+      g.fillStyle = TC('#9fe9dc'); g.fillRect(x, y, len, mesh);
+      g.strokeStyle = TC('rgba(20,90,80,0.75)'); g.lineWidth = 1;
       g.save(); g.beginPath(); g.rect(x, y, len, mesh); g.clip(); g.beginPath();
       for (var d = -mesh; d < len; d += 5) { g.moveTo(x + d, y + mesh); g.lineTo(x + d + mesh, y); g.moveTo(x + d + mesh, y + mesh); g.lineTo(x + d, y); }
       g.stroke(); g.restore();
-      var gr = g.createLinearGradient(0, y + mesh, 0, y + th); gr.addColorStop(0, '#5fe3cd'); gr.addColorStop(0.45, '#2cc9b0'); gr.addColorStop(1, '#138d7b');
+      var gr = g.createLinearGradient(0, y + mesh, 0, y + th); gr.addColorStop(0, TC('#5fe3cd')); gr.addColorStop(0.45, TC('#2cc9b0')); gr.addColorStop(1, TC('#138d7b'));
       g.fillStyle = gr; g.fillRect(x, y + mesh, len, th - mesh);
       g.fillStyle = '#e2574c'; g.fillRect(x + len - 9, y, 9, th);
-      g.strokeStyle = '#0d2b27'; g.lineWidth = 1.2; g.strokeRect(x, y, len, th);
+      g.strokeStyle = TC('#0d2b27'); g.lineWidth = 1.2; g.strokeRect(x, y, len, th);
     });
   }
   function rampIconSrc() {   // 銀色の道板(縞の滑り止め)。長いので、斜めに置いた板の一部を切り取った形

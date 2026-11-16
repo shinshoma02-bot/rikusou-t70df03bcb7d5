@@ -1,4 +1,5 @@
 (function () {
+  var TC = window.TC || function (c) { return c; };   // 色違い(js/trailer_color.js): コードで描く道板・蓋などのティール色を、白の時だけ白系に置き換える
   var cfg = window.TRAILER_CONFIG;
   var assets = window.TRAILER_ASSETS;
   var IS6B = cfg.id === 'semi-6b';   // 2台目のトレーラー(宙段フロアなし・台車1軸)。素材・機構・描き方が semi-6 と違う(下の「semi-6b」の節。js/floor_mech_6b.js)
@@ -27,7 +28,7 @@
       var tries = 0, max = src.indexOf('data:') === 0 ? 1 : 5;
       (function attempt() {
         var img = new Image();
-        img.onload = function () { resolve(img); };
+        img.onload = function () { resolve(window.TRAILER_COLOR ? window.TRAILER_COLOR.apply(img, src) : img); };   // 色違い(js/trailer_color.js): 白+青ストライプの時だけ、車体の色を置き換える
         img.onerror = function () {
           if (++tries >= max) { reject(new Error('load failed: ' + src.slice(0, 80))); return; }
           setTimeout(attempt, 400 * tries);
@@ -155,7 +156,7 @@
     ['bg', 'ground', 'frameBack', 'tractor'].forEach(function (k) {
       if (!YARD[k]) return;
       var im = new Image();
-      im.onload = function () { yardImgs[k === 'frameBack' ? 'back' : k] = im; };   // tractor: 背景色の四角を抜いた版(ヤードの上でも灰色の箱にならない)
+      im.onload = function () { yardImgs[k === 'frameBack' ? 'back' : k] = (k === 'frameBack' || k === 'tractor') && window.TRAILER_COLOR ? window.TRAILER_COLOR.apply(im, YARD[k]) : im; };   // tractor: 背景色の四角を抜いた版(ヤードの上でも灰色の箱にならない)
       im.src = YARD[k] + (YARD.v ? '?v=' + YARD.v : '');
     });
   }
@@ -1285,20 +1286,20 @@
     // 網の上面
     ctx.save();
     ctx.beginPath(); ctx.rect(0, -top, len, top); ctx.clip();
-    ctx.fillStyle = '#9fe9dc'; ctx.fillRect(0, -top, len, top);
+    ctx.fillStyle = TC('#9fe9dc'); ctx.fillRect(0, -top, len, top);
     ctx.fillStyle = '#f2c230'; ctx.fillRect(len * 0.62, -top, len * 0.13, top);   // 黄色の帯
     ctx.fillStyle = '#e2574c'; ctx.fillRect(len * 0.75, -top, len * 0.11, top);   // 赤の帯
-    ctx.strokeStyle = 'rgba(20,90,80,0.75)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = TC('rgba(20,90,80,0.75)'); ctx.lineWidth = 1;
     ctx.beginPath();
     for (var d = -top; d < len; d += 5) { ctx.moveTo(d, 0); ctx.lineTo(d + top, -top); ctx.moveTo(d + top, 0); ctx.lineTo(d, -top); }
     ctx.stroke();
     ctx.restore();
     // 四角パイプの枠(側面)
     var g = ctx.createLinearGradient(0, 0, 0, rail);
-    g.addColorStop(0, '#5fe3cd'); g.addColorStop(0.45, '#2cc9b0'); g.addColorStop(1, '#138d7b');
+    g.addColorStop(0, TC('#5fe3cd')); g.addColorStop(0.45, TC('#2cc9b0')); g.addColorStop(1, TC('#138d7b'));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, len, rail);
-    ctx.strokeStyle = '#0d2b27'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = TC('#0d2b27'); ctx.lineWidth = 1.2;
     ctx.strokeRect(0, -top, len, top + rail);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
     // 付け根のヒンジ
@@ -1321,16 +1322,16 @@
     ctx.translate(-len * (1 - e), 13 * (1 - e));   // しまう時は、板の向きのまま、1番フロアの「下」側(フロアの厚み13px分下)へ後ろから前へ潜り込む(上には乗らない・ひっくり返らない)
     // 上面は1番フロアの床面と同じ高さ(段差なし)。上面のメッシュ→側面の枠の順に、床面から下へ向かって描く
     var mesh = 3;
-    ctx.fillStyle = '#9fe9dc'; ctx.fillRect(0, 0, len, mesh);
-    ctx.strokeStyle = 'rgba(20,90,80,0.75)'; ctx.lineWidth = 1;
+    ctx.fillStyle = TC('#9fe9dc'); ctx.fillRect(0, 0, len, mesh);
+    ctx.strokeStyle = TC('rgba(20,90,80,0.75)'); ctx.lineWidth = 1;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, len, mesh); ctx.clip(); ctx.beginPath();
     for (var d = -mesh; d < len; d += 5) { ctx.moveTo(d, mesh); ctx.lineTo(d + mesh, 0); ctx.moveTo(d + mesh, mesh); ctx.lineTo(d, 0); }
     ctx.stroke(); ctx.restore();
     var gr = ctx.createLinearGradient(0, mesh, 0, th);
-    gr.addColorStop(0, '#5fe3cd'); gr.addColorStop(0.45, '#2cc9b0'); gr.addColorStop(1, '#138d7b');
+    gr.addColorStop(0, TC('#5fe3cd')); gr.addColorStop(0.45, TC('#2cc9b0')); gr.addColorStop(1, TC('#138d7b'));
     ctx.fillStyle = gr; ctx.fillRect(0, mesh, len, th - mesh);
     ctx.fillStyle = '#e2574c'; ctx.fillRect(len - 10, 0, 10, th);   // 先端の赤い帯
-    ctx.strokeStyle = '#0d2b27'; ctx.lineWidth = 1.2; ctx.strokeRect(0, 0, len, th);
+    ctx.strokeStyle = TC('#0d2b27'); ctx.lineWidth = 1.2; ctx.strokeRect(0, 0, len, th);
     ctx.restore();
   }
 
@@ -1348,9 +1349,9 @@
     ctx.save();
     ctx.translate(a[0], a[1]);
     ctx.rotate(ang);
-    ctx.fillStyle = 'rgba(95,227,205,0.35)';
+    ctx.fillStyle = TC('rgba(95,227,205,0.35)');
     ctx.fillRect(0, -h, w, h);
-    ctx.strokeStyle = '#8fe6d8';
+    ctx.strokeStyle = TC('#8fe6d8');
     ctx.lineWidth = 1.5;
     ctx.save(); ctx.beginPath(); ctx.rect(0, -h, w, h); ctx.clip();
     ctx.beginPath();
@@ -1358,9 +1359,9 @@
     ctx.stroke();
     ctx.restore();
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#2cc9b0';
+    ctx.strokeStyle = TC('#2cc9b0');
     ctx.strokeRect(0, -h, w, h);
-    ctx.fillStyle = '#138d7b';
+    ctx.fillStyle = TC('#138d7b');
     [0.15, 0.5, 0.85].forEach(function (r) { ctx.fillRect(w * r - 7, -5, 14, 7); }); // ヒンジ
     ctx.restore();
   }
@@ -1411,7 +1412,7 @@
   function drawBogiePanel() {
     var yT = 426, yB = 508, xL = 1795, xR0 = 1923 + 0.105 * (yT - 360), xR1 = 1923 + 0.105 * (yB - 360);   // 右は斜めの柱の中心線(柱の幅の内側に収まる)
     var g = ctx.createLinearGradient(0, yT, 0, yB);
-    g.addColorStop(0, '#2fb9a2'); g.addColorStop(1, '#23917f');
+    g.addColorStop(0, TC('#2fb9a2')); g.addColorStop(1, TC('#23917f'));
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(xL, yT); ctx.lineTo(xR0, yT); ctx.lineTo(xR1, yB); ctx.lineTo(xL, yB); ctx.closePath(); ctx.fill();
   }
@@ -1459,7 +1460,7 @@
     ctx.beginPath(); ctx.arc(cx, cy, fr, Math.PI * 1.02, Math.PI * 1.98);
     ctx.strokeStyle = '#11181a'; ctx.lineWidth = 13; ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, fr, Math.PI * 1.02, Math.PI * 1.98);
-    ctx.strokeStyle = '#2cc9b0'; ctx.lineWidth = 9; ctx.stroke();
+    ctx.strokeStyle = TC('#2cc9b0'); ctx.lineWidth = 9; ctx.stroke();
     // 後ろ側の泥よけ
     ctx.fillStyle = '#16191b';
     ctx.fillRect(cx + fr - 5, cy - 4, 7, 36);
@@ -1954,12 +1955,12 @@
     ctx.translate(W / 2, 0);
     ctx.rotate(a);
     var g = ctx.createLinearGradient(0, -T, 0, 0);
-    if (!under) { g.addColorStop(0, '#7ff0dd'); g.addColorStop(1, '#1fae98'); }
-    else { g.addColorStop(0, '#1d9c88'); g.addColorStop(1, '#0f5f53'); }
+    if (!under) { g.addColorStop(0, TC('#7ff0dd')); g.addColorStop(1, TC('#1fae98')); }
+    else { g.addColorStop(0, TC('#1d9c88')); g.addColorStop(1, TC('#0f5f53')); }
     ctx.fillStyle = g;
     // 回転後の座標系で、板はヒンジから+x方向へW、厚みは板の「上面」側(-y)
     ctx.fillRect(0, -T, W, T);
-    ctx.strokeStyle = '#0d2b27'; ctx.lineWidth = 1;
+    ctx.strokeStyle = TC('#0d2b27'); ctx.lineWidth = 1;
     ctx.strokeRect(0, -T, W, T);
     ctx.fillStyle = 'rgba(255,255,255,' + (under ? 0.08 : 0.3) + ')';   // 薄い鉄板の光沢
     ctx.fillRect(2, -T, W - 4, 1);
