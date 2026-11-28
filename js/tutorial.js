@@ -191,7 +191,7 @@
     fm.holdStop(); await sleep(60);
   };
   Auto.raiseUpper = async function () {
-    for (var k of ['F1f', 'F1r', 'F2f', 'MID']) await Auto.rest(k, -3);
+    for (var k of ['F1r', 'F1f', 'F2f', 'MID']) await Auto.rest(k, -3);
     await Auto.rest('F3r', -24); await Auto.rest('MID', -3); await Auto.rest('F3r', -24);
   };
   Auto.slope = async function () {
@@ -431,7 +431,7 @@
   }
   function shelfHole(k) {
     var p = plan(); if (!p) return null;
-    if (k === 'F1f' || k === 'F1r') { var o = p.f1offs && p.f1offs[k]; return o === undefined || o === null ? null : fm.holeNo(k, o) + 1; }   // 1番フロア: 4番の車の屋根に当たらない一番低い高さの穴の、1つ上(判定の最低位置では、絵で見ると4番の車に約10pxめり込んだため。1穴=約7px)
+    if (k === 'F1f' || k === 'F1r') { var o = p.f1offs && p.f1offs[k]; return o === undefined || o === null ? null : fm.holeNo(k, o, k === 'F1f' ? p.f1offs.F1r : undefined) + 1; }   // 1番前の穴は、柱で受けるので、1番後ろの高さで決まる   // 1番フロア: 4番の車の屋根に当たらない一番低い高さの穴の、1つ上(判定の最低位置では、絵で見ると4番の車に約10pxめり込んだため。1穴=約7px)
     if (k === 'F2f') return f2Hole();   // 2番 前: 6番まで積んだあとの、下の車(4・5・6番)と宙段フロアの車に当たらない一番低い穴の、1つ上(余裕)
     if (!p.shelf || !p.shelf.holes) return null;
     return k === 'MID' && fixedDeck() && p.shelf.holes.MID !== null ? TUT_MID_HOLE : p.shelf.holes[k];

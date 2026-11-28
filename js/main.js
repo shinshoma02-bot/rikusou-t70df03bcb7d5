@@ -1988,7 +1988,7 @@
     Object.keys(cfg.pinMarks).forEach(function (k) {
       var m = cfg.pinMarks[k], v = fm.PINS[k], img = images.pin;
       var rel = fm.pinPostRel(k);   // 3番後ろ: 柱での高さ(3番前の高さに関係なく、穴の位置)
-      if (rel === null && k === 'F3r' && v === null) rel = fm.pinPostRel('F3r') === null ? (function () { var h = fm.pinTarget(k), e = fm.ENDS.F3r; return fm.pinPostOfHole(h); })() : null;
+      if (rel === null && (k === 'F3r' || k === 'F1f') && v === null) rel = fm.pinPostRel(k) === null ? fm.pinPostOfHole(fm.pinTarget(k), k) : null;   // ピンを抜いている時も、柱の穴の位置に描く
       var off = v !== null ? v : fm.offOfHole(k, fm.pinTarget(k));
       // 穴の絵の間隔(柱の上で等間隔)は、フロアの動き(off)と同じとは限らない。pinScale があれば、走行位置の穴(m[1])を基準に、穴1つあたりの描画の間隔を拡大して描く(3番後ろ: フロアは1穴3.13pxだが、柱の穴は実写どおり約7px間隔)
       var sc = (cfg.pinScale && cfg.pinScale[k]) || 1, y = rel !== null ? m[1] + rel : (sc === 1 ? m[1] + off : m[1] + (off - fm.ENDS[k].travel) * sc);

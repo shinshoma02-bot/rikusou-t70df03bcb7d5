@@ -87,20 +87,36 @@
     Object.defineProperty(PINS, 'F3r', { enumerable: true, get: function () { return F3_PIN_POST === null ? null : f3R(F3_PIN_POST, ENDS.MID.off); }, set: function (v) { F3_PIN_POST = v === null ? null : f3Post(v, ENDS.MID.off); } });
   }
   // 描画用: 刺したピンの(走行位置の穴を0とした)柱での高さ(下向きが正)。F3r 以外は null
-  function pinPostOfHole(h) { return F3 ? f3PostOfHole(h) - F3_PT : 0; }   // 描画用: 穴hの柱での高さ(走行位置の穴=0、下向きが正)
-  function pinPostRel(k) { return k === 'F3r' && F3 && F3_PIN_POST !== null ? F3_PIN_POST - F3_PT : null; }
+  function pinPostOfHole(h, k) { return k === 'F1f' ? (F1 ? f1PostOfHole(h) - F1_PT : 0) : (F3 ? f3PostOfHole(h) - F3_PT : 0); }   // 描画用: 穴hの柱での高さ(走行位置の穴=0、下向きが正)
+  function pinPostRel(k) { return k === 'F3r' && F3 && F3_PIN_POST !== null ? F3_PIN_POST - F3_PT : k === 'F1f' && F1 && F1_PIN_POST !== null ? F1_PIN_POST - F1_PT : null; }
+  // ---- 1番前(F1f)のピンも、柱(x=post.x。前から1番目の柱)で1番フロアを受ける(2026-11-25 オーナー指示「前側の起点は先端でなく、前から1番目の柱」)----
+  // 1番フロアは、前=F1f(x=515)・後ろ=F1r(x=920.2)の2点で決まる直線。柱の位置のフロアの上下量は P = F + (R − F)×r(r=(柱−前)/(後ろ−前)≒0.227)。
+  // ピンの高さは柱で固定(1穴=post.pitch)。フロアがピンに載る=柱の位置のフロアが P(穴) になる。だから、1番後ろ(F1r)を動かすと、同じ穴に載る1番前の高さも変わる(3番後ろと同じ作り)。
+  // PINS.F1f は、今の1番後ろで換算した「1番前の載る高さ」(他のフロアと同じ意味)を返す(getter)。刺してある穴の柱での高さは F1_PIN_POST に持つ。
+  var F1P = floorsCfg.ends.F1f.post || null, F1 = null, F1_PIN_POST = null, F1_PT = 0;
+  if (F1P) F1 = { r: (F1P.x - floorsCfg.defs.F1.frontPt[0]) / (floorsCfg.defs.F1.rearPt[0] - floorsCfg.defs.F1.frontPt[0]), pp: F1P.pitch, pd: F1P.pitchDown || F1P.pitch };
+  function f1Post(F, R) { return F + (R - F) * F1.r; }
+  function f1F(P, R) { return R + (P - R) / (1 - F1.r); }
+  function f1PostOfHole(h) { var d = h - ENDS.F1f.hole; return F1_PT - d * (d >= 0 ? F1.pp : F1.pd); }
+  function f1HoleOfPost(P) { var d = F1_PT - P; return ENDS.F1f.hole + d / (d >= 0 ? F1.pp : F1.pd); }
+  if (F1) {
+    F1_PT = f1Post(ENDS.F1f.travel, ENDS.F1r.travel);   // 走行位置(13番)のピンの、柱での高さ
+    Object.defineProperty(PINS, 'F1f', { enumerable: true, get: function () { return F1_PIN_POST === null ? null : f1F(F1_PIN_POST, ENDS.F1r.off); }, set: function (v) { F1_PIN_POST = v === null ? null : f1Post(v, ENDS.F1r.off); } });
+  }
   // 柱の穴番号(実車の番号): 最下段=0番(ピンなし)、走行位置=hole番、ピンを刺せる最大=holeMax番(フロアの上限の1穴下)。
   // フロアの絵(off=0)は変えずに番号を当てはめるので、走行位置より上と下で1穴の間隔が違う(上は細かい)。
-  function pitchUp(k) { if (k === 'F3r' && F3) return F3.pp / F3.r; var e = ENDS[k]; return e.pitchUpPx || (e.travel - e.r[0]) / (e.holeMax - e.hole + 1); }   // pitchUp(設定): 穴の間隔を実車に合わせて決めているフロア(2番前)
-  function pitchDown(k) { if (k === 'F3r' && F3) return F3.pp / F3.r; var e = ENDS[k]; return e.pitchDownPx || (e.hole > 0 ? (e.r[1] - e.travel) / e.hole : 0); }   // pitchDown(設定): 走行位置より下の穴の間隔を決めているフロア(3番後ろ。設定が無ければ、下の可動域を穴の数で割る)
+  function pitchUp(k) { if (k === 'F3r' && F3) return F3.pp / F3.r; if (k === 'F1f' && F1) return F1.pp / (1 - F1.r); var e = ENDS[k]; return e.pitchUpPx || (e.travel - e.r[0]) / (e.holeMax - e.hole + 1); }   // pitchUp(設定): 穴の間隔を実車に合わせて決めているフロア(2番前)
+  function pitchDown(k) { if (k === 'F3r' && F3) return F3.pp / F3.r; if (k === 'F1f' && F1) return F1.pd / (1 - F1.r); var e = ENDS[k]; return e.pitchDownPx || (e.hole > 0 ? (e.r[1] - e.travel) / e.hole : 0); }   // pitchDown(設定): 走行位置より下の穴の間隔を決めているフロア(3番後ろ。設定が無ければ、下の可動域を穴の数で割る)
   function holeNo(k, off, mid) {
     var e = ENDS[k];
+    if (k === 'F1f' && F1) return Math.max(0, Math.round(f1HoleOfPost(f1Post(off, mid === undefined ? ENDS.F1r.off : mid))));   // 柱での高さで穴を決める(1番後ろの高さで変わる。mid=1番後ろ)
     if (k === 'F3r' && F3) return Math.max(0, Math.round(f3HoleOfPost(f3Post(off, mid === undefined ? ENDS.MID.off : mid))));   // 柱での高さで穴を決める(3番前の高さで変わる)
     if (off > e.travel) return pitchDown(k) > 0 ? Math.max(0, e.hole - Math.round((off - e.travel) / pitchDown(k))) : e.hole;
     return e.hole + Math.round((e.travel - off) / pitchUp(k));
   }
   function offOfHole(k, h, mid) {
     var e = ENDS[k];
+    if (k === 'F1f' && F1) return f1F(f1PostOfHole(h), mid === undefined ? ENDS.F1r.off : mid);
     if (k === 'F3r' && F3) return f3R(f3PostOfHole(h), mid === undefined ? ENDS.MID.off : mid);
     return h >= e.hole ? e.travel - (h - e.hole) * pitchUp(k) : e.travel + (e.hole - h) * pitchDown(k);
   }
@@ -155,6 +171,7 @@
       if (ENDS[k].noTravelPin) { PINS[k] = null; delete PIN_TARGET[k]; }
       else { PINS[k] = ENDS[k].travel; PIN_TARGET[k] = ENDS[k].hole; }
     });
+    if (F1) F1_PIN_POST = F1_PT;   // 1番前のピンの柱での高さは、走行位置(1番後ろも走行位置)に戻す(処理の順で、1番後ろの高さがまだ前のままの時の換算を避ける)
   }
   // フロアがセットピンに載って固定されているか(ピンを刺さない端は常にtrue)。
   // ピン穴はフロアの今の位置以下にしか刺せないので、1穴分の隙間までは「載っている」とみなす
@@ -1046,6 +1063,10 @@
     var topOff = er[0];
     if (ENDS[h.end].freeTop !== undefined && !(PINS[h.end] !== null && PINS[h.end] <= pinLimitOff(h.end) + 0.5 && (h.end !== 'F2f' || f5Slope()))) topOff = Math.max(er[0], Math.min(ENDS[h.end].freeTop, ENDS[h.end].off));
     cand[h.end] = Math.min(lo, Math.max(topOff, Math.round((cand[h.end] + h.dir * RATE * (h.dir > 0 ? DOWN_MULT : 1) * dt) * 10) / 10));
+    if (h.end === 'F1r' && F1 && F1_PIN_POST !== null && rested('F1f')) {
+      // 1番前のセットピンにフロアが載っている間は、1番後ろを動かしても、フロアは柱のピンの上で回る(柱の位置のフロアの高さ=ピンの高さのまま)
+      cand.F1f = Math.min(ENDS.F1f.r[1], Math.max(ENDS.F1f.r[0], f1F(F1_PIN_POST, cand.F1r)));
+    }
     if (h.end === 'MID') {
       // 中央継ぎ目を動かすと、3番後ろの斜めシリンダーはシーソーのように連動する
       var d = cand.MID - midPrev;

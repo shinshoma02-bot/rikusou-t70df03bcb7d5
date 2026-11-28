@@ -34,8 +34,9 @@
   function artTag() { var F = fm.FLOORS; return F.F1.art && F.F2.art && F.F3.art ? '|A' : '|L'; }
   // 1番フロアは、前(F1f)は最高の穴までしか上がらない(=ほとんど上がらない)、後ろ(F1r)は大きく上がる(ケツ上がり)。上げる量 s(px。上げる=正)の時のフロアの高さ
   function f1Offs(s) {
-    var E = fm.ENDS, hiF = fm.offOfHole('F1f', E.F1f.holeMax), hiR = fm.offOfHole('F1r', E.F1r.holeMax), o = baseOffs();
-    o.F1f = Math.max(hiF, BASE.F1f - s); o.F1r = Math.max(hiR, BASE.F1r - s);
+    var E = fm.ENDS, hiR = fm.offOfHole('F1r', E.F1r.holeMax), o = baseOffs();
+    o.F1r = Math.max(hiR, BASE.F1r - s);
+    o.F1f = Math.max(fm.offOfHole('F1f', E.F1f.holeMax, o.F1r), BASE.F1f - s);   // 1番前のピンは柱で受けるので、その時の1番後ろの高さで換算する
     return o;
   }
   // 4番の車(向き d.flip)の屋根に、1番フロアの下面が当たらないために、1番フロアを標準の高さから上げる量(px。下げられる時は負)。
@@ -46,7 +47,7 @@
     if (f1Cache[key] !== undefined) return f1Cache[key];
     var E = fm.ENDS, L = lowerEnv(d, '4', 0);
     function ok(s) { return fm.envFits([L], ['F1'], f1Offs(s)); }
-    var lo = -F1_DOWN, hi = Math.max(BASE.F1f - fm.offOfHole('F1f', E.F1f.holeMax), BASE.F1r - fm.offOfHole('F1r', E.F1r.holeMax)), r;
+    var lo = -F1_DOWN, hi = Math.max(BASE.F1f - fm.offOfHole('F1f', E.F1f.holeMax, fm.offOfHole('F1r', E.F1r.holeMax)), BASE.F1r - fm.offOfHole('F1r', E.F1r.holeMax)), r;
     if (ok(lo)) r = lo;
     else if (!ok(hi)) r = Infinity;
     else { while (hi - lo > 0.5) { var m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; } r = hi + 3; if (!ok(r)) r = Infinity; }   // +3px: ピンの穴の間隔(約6px)の半分。穴に載せるので、ぴったりの高さには止められない
